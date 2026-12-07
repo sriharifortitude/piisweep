@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"runtime/debug"
 	"sort"
 	"strings"
 
@@ -13,8 +14,9 @@ import (
 	"github.com/sriharifortitude/piisweep/internal/scan"
 )
 
-// Version is the release.
-var Version = "0.1.0"
+// Version is set when linking a release; otherwise versionString reports the version Go
+// recorded for the module.
+var Version = "dev"
 
 const usage = `piisweep: find personal data in logs, exports and test fixtures.
 
@@ -77,7 +79,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, usage)
 		return 0
 	case *version:
-		fmt.Fprintf(stdout, "piisweep %s\n", Version)
+		fmt.Fprintf(stdout, "piisweep %s\n", versionString())
 		return 0
 	case len(paths) == 0:
 		fmt.Fprint(stderr, usage)
@@ -150,4 +152,17 @@ func Summary(res *scan.Result) string {
 		fmt.Fprintf(&b, "  %5d  %s\n", counts[k], k)
 	}
 	return b.String()
+}
+
+// versionString is the version set when linking, or else the one Go recorded for the module
+// the binary was built from: "v0.1.2" for go install ...@v0.1.2, or one made from the
+// repository's history for a local build.
+func versionString() string {
+	if Version != "dev" {
+		return Version
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return Version
 }
